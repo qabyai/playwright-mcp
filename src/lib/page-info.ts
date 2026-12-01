@@ -17,8 +17,9 @@ export interface PageInfo {
   page_is_dev_host: boolean;
 }
 
-// Mirrors url_bucket() in the paper repo's analysis/01_clean.py.
-const BROWSER_INTERNAL = ['about:', 'chrome:', 'edge:', 'data:', 'blob:', 'chrome-extension:'];
+// Mirrors url_bucket() in the paper repo's analysis/01_clean.py, plus chrome-error:
+// (the page Chrome shows when a navigation fails).
+const BROWSER_INTERNAL = ['about:', 'chrome:', 'chrome-error:', 'edge:', 'data:', 'blob:', 'chrome-extension:'];
 const LOCAL_HOSTS = new Set(['localhost', '0.0.0.0', '::1']);
 const DEV_MARKERS = new Set([
   'dev', 'staging', 'stage', 'stg', 'test', 'testing', 'qa', 'uat', 'internal',
@@ -86,7 +87,10 @@ export function pageInfo(url: string | undefined | null): PageInfo {
   // "app.corp") are treated as local so their names are never sent.
   if (!parsed.domain || !(parsed.isIcann || parsed.isPrivate)) return none('local');
 
-  const labels = host.split(/[.-]/);
+  // Only the labels the site owner chose, not the public suffix: "myapp.dev"
+  // is not a dev host because of ".dev", but "myapp-dev.vercel.app" is.
+  const owned = [parsed.subdomain, parsed.domainWithoutSuffix].filter(Boolean).join('.');
+  const labels = owned.split(/[.-]/);
   return {
     page_kind: 'public',
     page_domain: parsed.domain,

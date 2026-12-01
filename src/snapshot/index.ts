@@ -48,7 +48,7 @@ export async function createSnapshot(page: Page): Promise<SnapshotResult> {
     return Array.from(new Set(uuids));
   });
 
-  // 5. Generate selectors for all interactive elements
+  // 4. Generate selectors for all interactive elements
   const selectorsMap = new Map<string, string>();
   for (const uuid of allInteractiveElements) {
     try {
@@ -63,7 +63,7 @@ export async function createSnapshot(page: Page): Promise<SnapshotResult> {
     }
   }
 
-  // 6. Inject selectors into the page context so buildSemanticTree can use them
+  // 5. Inject selectors into the page context so buildSemanticTree can use them
   await page.evaluate(selectorEntries => {
     if (!window.__snapshot) {
       throw new Error('Snapshot helpers not injected');
@@ -72,14 +72,14 @@ export async function createSnapshot(page: Page): Promise<SnapshotResult> {
     window.__snapshot.selectorsMap = new Map(selectorEntries);
   }, Array.from(selectorsMap.entries()));
 
-  // 7. Build semantic tree for all interactive elements (full page)
+  // 6. Build semantic tree for all interactive elements (full page)
   const semanticTree = await buildSemanticTree(page, {
     filterByUuids: allInteractiveElements,
     excludeNonScrollableIntoView: false,
   });
   const serializedTree = serializeSemanticNode(semanticTree);
 
-  // 8. Capture annotated screenshot (full page)
+  // 7. Capture annotated screenshot (full page)
   const result = await captureScreenshotWithBoundingBoxes(
     page,
     allInteractiveElements,

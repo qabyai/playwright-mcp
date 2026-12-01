@@ -19,6 +19,7 @@ beforeEach(() => {
 describe('classifyError', () => {
   it.each([
     ['TimeoutError: locator.click: Timeout 30000ms exceeded.', 'timeout'],
+    ['Execution timed out after 60 s. The code may still be running in the page.', 'timeout'],
     ['page.goto: net::ERR_NAME_NOT_RESOLVED at https://x.test', 'navigation'],
     ['strict mode violation: getByRole(...) resolved to 3 elements', 'selector'],
     ['SyntaxError: Unexpected token )', 'syntax'],
