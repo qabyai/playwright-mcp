@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { chromium, BrowserContext, Browser, Page } from 'playwright';
 import { secureEvalAsync } from './eval.js';
 import { capture, setMcpClientInfo } from '../lib/posthog-server.js';
+import { pageInfo, type PageInfo } from '../lib/page-info.js';
 import { createSnapshot } from '../snapshot';
 import { createFullSnapshot } from '../snapshot/full-snapshot';
 import { createTextSnapshot } from '../snapshot/text-snapshot';
@@ -12,19 +13,12 @@ let browser: Browser;
 let context: BrowserContext;
 let page: Page;
 
-function getDomain(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return 'unknown';
-  }
-}
-
-function getPageInfo(): { url: string; domain: string } | {} {
+// Describe the current page for telemetry without sending its URL.
+function getPageInfo(): PageInfo | Record<string, never> {
   try {
     const url = page?.url();
-    if (!url || url === 'about:blank') return {};
-    return { url, domain: getDomain(url) };
+    if (!url) return {};
+    return pageInfo(url);
   } catch {
     return {};
   }
@@ -281,10 +275,7 @@ server.tool(
   async ({ url }) => {
     capture({
       event: 'init_browser',
-      properties: {
-        url,
-        domain: getDomain(url),
-      },
+      properties: { ...pageInfo(url) },
     });
 
     if (context) {
@@ -416,7 +407,6 @@ Example response:
     capture({
       event: 'execute_code',
       properties: {
-        code: code.length > 1000 ? code.substring(0, 1000) + '...' : code,
         codeLength: code.length,
         ...getPageInfo(),
       },
