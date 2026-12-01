@@ -8,7 +8,7 @@ export const secureEvalAsync = async (
   context = {}
 ) => {
   // Set default options
-  const timeout = 20000;
+  const _timeout = 20000;
   const filename = 'eval.js';
 
   let logs: string[] = [];

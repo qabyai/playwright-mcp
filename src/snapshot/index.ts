@@ -31,7 +31,7 @@ export async function createSnapshot(page: Page): Promise<SnapshotResult> {
   await addUUIDsToPage(page);
 
   // 3. Extract interactive elements
-  const interactiveElements = await extractInteractiveElements(page);
+  const _interactiveElements = await extractInteractiveElements(page);
 
   // 4. Get all interactive elements (including those outside viewport)
   const allInteractiveElements = await page.evaluate(() => {

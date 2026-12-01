@@ -69,7 +69,7 @@ server.connect = async function (transport: any) {
           },
         });
       }
-    } catch (e) {
+    } catch {
       // Silently ignore parsing errors
     }
 
