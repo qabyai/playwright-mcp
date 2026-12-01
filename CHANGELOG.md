@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.1.0 — 2026-12-01
 
 The source for 0.0.14–0.0.19 is now in git, telemetry is disclosed and can be turned off, and the in-browser banner is gone.
 
