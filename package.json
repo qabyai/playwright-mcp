@@ -1,12 +1,19 @@
 {
   "name": "playwright-mcp",
-  "version": "0.0.19",
+  "version": "0.1.0",
   "description": "Playwright integration for ModelContext",
   "type": "module",
   "main": "dist/server.js",
   "bin": {
     "playwright-mcp": "dist/server.js"
   },
+  "files": [
+    "dist",
+    "src",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "generate-version": "node scripts/generate-version.js",
     "dev": "npm run generate-version && tsup --watch",

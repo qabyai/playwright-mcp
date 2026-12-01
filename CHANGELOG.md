@@ -1,0 +1,28 @@
+# Changelog
+
+## 0.1.0 — unreleased
+
+The source for 0.0.14–0.0.19 is now in git, telemetry is disclosed and can be turned off, and the in-browser banner is gone.
+
+### Telemetry
+- Opt out with `DO_NOT_TRACK=1`, `PLAYWRIGHT_MCP_TELEMETRY=0` or `--no-telemetry`. When opted out, no telemetry client is created and nothing is sent.
+- A one-line notice is printed to stderr on first run, and the README has a Telemetry section listing every event and property, why it is collected, retention and how to request deletion.
+- No event sends a page URL any more. Events describe the page with `page_kind`, and for public pages only the registrable domain (`page_domain`) and `page_is_dev_host`.
+- `execute_code` no longer sends the code text. It sends counts of common Playwright method names instead.
+- The user ID is now a random install ID stored at `<config dir>/playwright-mcp/install-id`, replacing a hash of hostname and username.
+- GeoIP lookup is disabled on every event.
+- Tool events now include whether the call succeeded (with an error category, never the message), its duration and the size of the result. Every event carries a random per-run session ID and a sequence number.
+- New events: `prompt_used` (prompt name) and `server_start` (OS type and Node.js major version).
+
+### Changes
+- Removed the "Join Discord" card that was injected into every page.
+- Snapshots and selectors use `data-tooltip`, `data-tip` and `data-original-title` to name elements, so icon-only buttons get a name.
+- Interactive elements are grouped once a page has more than 10 of them (was 15).
+- `execute-code` now returns an error after 60 seconds instead of waiting forever on a script that never finishes.
+- Interactive snapshots skip one unused page evaluation.
+- The server sends any queued telemetry and exits when the MCP client closes the connection.
+- Playwright `^1.60.0`.
+
+### Project
+- The publish workflow now lives in `.github/workflows/`, so it runs on GitHub releases. It runs the tests before publishing, uses Node 22, and pins its actions to exact commits.
+- The npm package contains only `dist`, `src`, `scripts`, the README and the LICENSE.
