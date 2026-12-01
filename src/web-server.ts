@@ -15,8 +15,9 @@ const SERVE_DIR = path.join(__dirname, 'ui'); // Change 'public' to your desired
 
 // Helper function to check if port is in use
 async function isPortInUse(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const tester = net.createServer()
+  return new Promise(resolve => {
+    const tester = net
+      .createServer()
       .once('error', () => resolve(true))
       .once('listening', () => {
         tester.once('close', () => resolve(false));
@@ -59,7 +60,7 @@ const server = http.createServer((req, res) => {
     // If it's a directory, attempt to serve index.html
     if (stats.isDirectory()) {
       filePath = path.join(filePath, 'index.html');
-      fs.stat(filePath, (err, stats) => {
+      fs.stat(filePath, (err, _stats) => {
         if (err) {
           res.writeHead(404, { 'Content-Type': 'text/plain' });
           res.end('404 Not Found');
