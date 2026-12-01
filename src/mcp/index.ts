@@ -8,7 +8,6 @@ import { trackTool, playwrightCalls, classifyError } from '../lib/tool-telemetry
 import { createSnapshot } from '../snapshot';
 import { createFullSnapshot } from '../snapshot/full-snapshot';
 import { createTextSnapshot } from '../snapshot/text-snapshot';
-import { injectDiscordButton } from './toolbox.js';
 
 let browser: Browser;
 let context: BrowserContext;
@@ -322,9 +321,6 @@ server.tool(
       });
 
       await page.goto(url);
-
-      // Inject the Discord button
-      await page.addInitScript(`(${injectDiscordButton.toString()})()`);
 
       return {
         content: [
