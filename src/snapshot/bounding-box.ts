@@ -115,7 +115,7 @@ export async function captureScreenshotWithBoundingBoxes(
 
   // Group elements if there are many of them
   let groupingResult = null;
-  const USE_GROUPING_THRESHOLD = 15;
+  const USE_GROUPING_THRESHOLD = 10;
 
   if (validUuids.length > USE_GROUPING_THRESHOLD) {
     const elementsForGrouping =

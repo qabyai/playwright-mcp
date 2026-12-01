@@ -148,6 +148,9 @@ export async function buildSemanticTree(
         element.getAttribute('label') ||
         element.getAttribute('title') ||
         element.getAttribute('name') ||
+        element.getAttribute('data-tooltip') ||
+        element.getAttribute('data-tip') ||
+        element.getAttribute('data-original-title') ||
         null
       );
     };
