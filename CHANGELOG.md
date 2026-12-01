@@ -18,8 +18,11 @@ The source for 0.0.14–0.0.19 is now in git, telemetry is disclosed and can be 
 - Removed the "Join Discord" card that was injected into every page.
 - Snapshots and selectors use `data-tooltip`, `data-tip` and `data-original-title` to name elements, so icon-only buttons get a name.
 - Interactive elements are grouped once a page has more than 10 of them (was 15).
+- `execute-code` now returns an error after 60 seconds instead of waiting forever on a script that never finishes.
+- Interactive snapshots skip one unused page evaluation.
+- The server sends any queued telemetry and exits when the MCP client closes the connection.
 - Playwright `^1.60.0`.
 
 ### Project
-- The publish workflow now lives in `.github/workflows/`, so it runs on GitHub releases, and it runs the tests before publishing.
+- The publish workflow now lives in `.github/workflows/`, so it runs on GitHub releases. It runs the tests before publishing, uses Node 22, and pins its actions to exact commits.
 - The npm package contains only `dist`, `src`, `scripts`, the README and the LICENSE.
