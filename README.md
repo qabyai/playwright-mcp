@@ -161,7 +161,7 @@ Pages on localhost, private IPs, intranet host names or local files send only th
 - The install ID is random and not derived from you or your machine, but it links all events from one install together.
 - `page_domain` names the public website your agent visited. For a company's own site (for example `staging.acme.com` becomes `acme.com`), that can show which organisation's site was being worked on.
 
-**How it is used:** only for research and to improve `playwright-mcp`. It is not used for sales or marketing. Research results are published only in aggregate, with no organisation or install named.
+**How it is used:** only for research and to improve `playwright-mcp`. As part of the research, we classify page domains by organisation size, sector and country to understand what kinds of organisations use browsing agents, and report only aggregate counts. It is not used for sales or marketing, and we never contact organisations based on it. Research results are published only in aggregate, with no organisation or install named.
 
 **What is never sent:** page contents, screenshots, the code your agent runs, full URLs, your IP address (discarded on receipt, GeoIP disabled), or your username or hostname.
 
