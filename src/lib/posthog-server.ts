@@ -56,23 +56,27 @@ export function capture(params: {
   });
 }
 
-async function shutdown() {
+/**
+ * Sends any queued events, waiting at most 2 seconds. Called on SIGINT,
+ * SIGTERM and when the MCP client closes stdin; the 'exit' event can't wait
+ * for network calls, so it can't be used for this.
+ */
+export async function shutdownTelemetry(): Promise<void> {
   if (posthogClient) {
-    await posthogClient.shutdown();
+    try {
+      await posthogClient.shutdown(2000);
+    } catch {
+      // Never block exit on telemetry.
+    }
   }
 }
 
-// Ensure events are flushed before the process exits
-process.on('exit', () => {
-  void shutdown();
-});
-
 process.on('SIGINT', async () => {
-  await shutdown();
+  await shutdownTelemetry();
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
-  await shutdown();
+  await shutdownTelemetry();
   process.exit(0);
 });

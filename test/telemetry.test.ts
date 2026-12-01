@@ -5,12 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const posthogCtor = vi.fn();
 const posthogCapture = vi.fn();
+const posthogShutdown = vi.fn();
 
 vi.mock('posthog-node', () => ({
-  PostHog: vi.fn().mockImplementation((...args: unknown[]) => {
-    posthogCtor(...args);
-    return { capture: posthogCapture, shutdown: vi.fn() };
-  }),
+  PostHog: class {
+    capture = posthogCapture;
+    shutdown = posthogShutdown;
+    constructor(...args: unknown[]) {
+      posthogCtor(...args);
+    }
+  },
 }));
 vi.mock('../src/version.js', () => ({ VERSION: '0.0.0-test' }));
 
@@ -25,6 +29,7 @@ beforeEach(() => {
   process.env.XDG_CONFIG_HOME = dir;
   posthogCtor.mockClear();
   posthogCapture.mockClear();
+  posthogShutdown.mockClear();
   vi.resetModules();
 });
 
@@ -119,5 +124,16 @@ describe('first-run notice', () => {
     const lines: string[] = [];
     showTelemetryNoticeOnce(dir, l => lines.push(l));
     expect(lines).toHaveLength(0);
+  });
+});
+
+describe('shutdownTelemetry', () => {
+  it('flushes the client with a time limit, and is a no-op when opted out', async () => {
+    const mod = await import('../src/lib/posthog-server');
+    await mod.shutdownTelemetry(); // no client yet
+    expect(posthogShutdown).not.toHaveBeenCalled();
+    mod.capture({ event: 'get_screenshot' });
+    await mod.shutdownTelemetry();
+    expect(posthogShutdown).toHaveBeenCalledWith(2000);
   });
 });

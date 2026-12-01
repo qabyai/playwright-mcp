@@ -6,7 +6,7 @@ const OFF_VALUES = new Set(['0', 'false', 'off', 'no']);
 
 /**
  * Telemetry is on unless the user opted out with any of:
- * DO_NOT_TRACK=1 (any value except 0/false), PLAYWRIGHT_MCP_TELEMETRY=0,
+ * DO_NOT_TRACK=1 (any value except 0, false, off or no), PLAYWRIGHT_MCP_TELEMETRY=0 (or false, off, no),
  * or the --no-telemetry flag.
  */
 export function telemetryEnabled(
