@@ -81,7 +81,12 @@ describe('capture', () => {
     const msg = posthogCapture.mock.calls[0][0];
     expect(msg.disableGeoip).toBe(true);
     expect(msg.distinctId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(msg.properties).toMatchObject({ version: '0.0.0-test' });
+    expect(msg.properties).toMatchObject({ version: '0.0.0-test', seq: 1 });
+    expect(msg.properties.session_id).toMatch(/^[0-9a-f-]{36}$/);
+    capture({ event: 'get_screenshot' });
+    const second = posthogCapture.mock.calls[1][0];
+    expect(second.properties.seq).toBe(2);
+    expect(second.properties.session_id).toBe(msg.properties.session_id);
   });
 });
 

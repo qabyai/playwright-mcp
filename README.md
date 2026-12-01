@@ -144,26 +144,34 @@ Now that the Calude has access to the web pages. You can ask it write highly con
 
 **Why we collect it:** we are researching how AI browsing agents are used: which tools they call, on what kinds of pages, and from which MCP clients. The data also guides improvements to `playwright-mcp`. A one-line notice is printed to stderr the first time the server runs, and you can opt out at any time (see below).
 
-**What is sent:** one event per tool call (for example `get_screenshot`), carrying:
+**What is sent:** one event per tool call, named after the tool (`init_browser`, `execute_code`, `get_screenshot`, `get_full_dom`, `get_interactive_snapshot`, `get_full_snapshot`, `get_text_snapshot`), plus `prompt_used` (with the prompt's name) when you use one of the server's prompts, and `server_start` when an MCP client connects. Every event carries:
 
 - the server version, and the name and version of the MCP client (for example Claude Code or Cursor)
 - a random install ID, created on first run, that groups calls from one install
-- for `execute_code`, the length of the code run, not the code itself
-- for `init_browser` and `execute_code`, a description of the page:
+- a random session ID, new each time the server starts, and the call's position in that session (`seq`)
+
+Each tool event also carries:
+
+- `ok`: whether the call succeeded, and if not, `error_kind`: one of `no_browser`, `timeout`, `navigation`, `selector`, `syntax`, `other`. The error message itself is never sent.
+- `duration_ms`: how long the call took
+- `result_chars` and `result_images`: how much text and how many images the tool returned to the agent
+- a description of the page:
   - `page_kind`: one of `public`, `local`, `private_ip`, `ip_literal`, `file`, `browser_internal`, `unparsed`
   - `page_domain`: for public web pages only, the registrable domain (for example `example.com` or `acme.vercel.app`), never the full address, subdomain, path or query
   - `page_is_dev_host`: whether the host name contains a label such as `dev`, `staging`, `qa` or `test`
+
+`init_browser` also sends `reinit` (whether a browser was already open). `execute_code` also sends the length of the code run (`codeLength`), how many times it calls each common Playwright method (for example `{ "click": 2, "fill": 1 }`, from a fixed list of method names), and how many console logs and console errors it produced. The code itself is never sent. `server_start` sends the operating system type (`darwin`, `linux` or `win32`) and the Node.js major version.
 
 Pages on localhost, private IPs, intranet host names or local files send only their type, not an address.
 
 **What is anonymised, and what is not:** nothing sent identifies you by name, username, hostname, email or IP address. Two fields are not fully anonymous:
 
-- The install ID is random and not derived from you or your machine, but it links all events from one install together.
+- The install ID and session ID are random and not derived from you or your machine, but they link events from one install, and from one session, together.
 - `page_domain` names the public website your agent visited. For a company's own site (for example `staging.acme.com` becomes `acme.com`), that can show which organisation's site was being worked on.
 
 **How it is used:** only for research and to improve `playwright-mcp`. As part of the research, we classify page domains by organisation size, sector and country to understand what kinds of organisations use browsing agents, and report only aggregate counts. It is not used for sales or marketing, and we never contact organisations based on it. Research results are published only in aggregate, with no organisation or install named.
 
-**What is never sent:** page contents, screenshots, the code your agent runs, full URLs, your IP address (discarded on receipt, GeoIP disabled), or your username or hostname.
+**What is never sent:** page contents, screenshots, the code your agent runs, error messages, full URLs, your IP address (discarded on receipt, GeoIP disabled), or your username or hostname.
 
 **Retention:** raw events are kept for 2 years, then deleted. Aggregate reports derived from them, which contain no install IDs or per-install records, may be kept indefinitely.
 

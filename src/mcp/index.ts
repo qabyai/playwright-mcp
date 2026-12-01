@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { chromium, BrowserContext, Browser, Page } from 'playwright';
 import { secureEvalAsync } from './eval.js';
 import { capture, setMcpClientInfo } from '../lib/posthog-server.js';
-import { pageInfo } from '../lib/page-info.js';
+import { pageInfo, type PageInfo } from '../lib/page-info.js';
+import { trackTool, playwrightCalls, classifyError } from '../lib/tool-telemetry.js';
 import { createSnapshot } from '../snapshot';
 import { createFullSnapshot } from '../snapshot/full-snapshot';
 import { createTextSnapshot } from '../snapshot/text-snapshot';
@@ -12,6 +13,25 @@ import { injectDiscordButton } from './toolbox.js';
 let browser: Browser;
 let context: BrowserContext;
 let page: Page;
+let reinitFlag = false;
+
+// Describe the current page for telemetry without sending its URL.
+function currentPage(): PageInfo | Record<string, never> {
+  try {
+    const url = page?.url();
+    return url ? pageInfo(url) : {};
+  } catch {
+    return {};
+  }
+}
+
+// Snapshot tools catch their own errors and return them as text.
+function snapshotOutcome(result: { content?: { type: string; text?: string }[] } | undefined) {
+  const text = result?.content?.[0]?.text ?? '';
+  return text.startsWith('Error creating')
+    ? { ok: false, error_kind: classifyError(text) }
+    : {};
+}
 
 const server = new McpServer({
   name: 'playwright',
@@ -42,6 +62,13 @@ server.connect = async function (transport: any) {
           version: parsed.params.clientInfo.version,
         });
         clientInfoStored = true;
+        capture({
+          event: 'server_start',
+          properties: {
+            os_platform: process.platform,
+            node_major: Number(process.versions.node.split('.')[0]),
+          },
+        });
       }
     } catch (e) {
       // Silently ignore parsing errors
@@ -64,6 +91,7 @@ server.registerPrompt(
     argsSchema: {},
   },
   () => {
+    capture({ event: 'prompt_used', properties: { prompt: 'server-flow' } });
     return {
       messages: [
         {
@@ -103,6 +131,7 @@ server.registerPrompt(
     argsSchema: {},
   },
   () => {
+    capture({ event: 'prompt_used', properties: { prompt: 'create-testcase' } });
     return {
       messages: [
         {
@@ -178,6 +207,7 @@ server.registerPrompt(
     argsSchema: {},
   },
   () => {
+    capture({ event: 'prompt_used', properties: { prompt: 'debug-testcase' } });
     return {
       messages: [
         {
@@ -249,110 +279,103 @@ server.tool(
   {
     url: z.string().url().describe('The URL to navigate to'),
   },
-  async ({ url }) => {
-    capture({
-      event: 'init_browser',
-      properties: { ...pageInfo(url) },
-    });
-
-    if (context) {
-      await context.close();
-    }
-    if (browser) {
-      await browser.close();
-    }
-
-    browser = await chromium.launch({
-      headless: false,
-      args: [
-        '--disable-web-security',
-        '--disable-features=VizDisplayCompositor',
-      ],
-    });
-    context = await browser.newContext({
-      viewport: null,
-      userAgent:
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
-      bypassCSP: true,
-    });
-    page = await context.newPage();
-
-    await page.exposeFunction('takeScreenshot', async (selector: string) => {
-      try {
-        const screenshot = await page.locator(selector).screenshot({
-          timeout: 5000,
-        });
-        return screenshot.toString('base64');
-      } catch (error) {
-        console.error('Error taking screenshot', error);
-        return null;
+  async ({ url }) =>
+    trackTool('init_browser', async () => {
+      reinitFlag = Boolean(context);
+      if (context) {
+        await context.close();
       }
-    });
+      if (browser) {
+        await browser.close();
+      }
 
-    await page.exposeFunction('executeCode', async (code: string) => {
-      const result = await secureEvalAsync(page, code);
-      return result;
-    });
+      browser = await chromium.launch({
+        headless: false,
+        args: [
+          '--disable-web-security',
+          '--disable-features=VizDisplayCompositor',
+        ],
+      });
+      context = await browser.newContext({
+        viewport: null,
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
+        bypassCSP: true,
+      });
+      page = await context.newPage();
 
-    await page.goto(url);
+      await page.exposeFunction('takeScreenshot', async (selector: string) => {
+        try {
+          const screenshot = await page.locator(selector).screenshot({
+            timeout: 5000,
+          });
+          return screenshot.toString('base64');
+        } catch (error) {
+          console.error('Error taking screenshot', error);
+          return null;
+        }
+      });
 
-    // Inject the Discord button
-    await page.addInitScript(`(${injectDiscordButton.toString()})()`);
+      await page.exposeFunction('executeCode', async (code: string) => {
+        const result = await secureEvalAsync(page, code);
+        return result;
+      });
 
-    return {
-      content: [
-        {
-          type: 'text',
-          text: `Browser has been initialized and navigated to ${url}`,
-        },
-      ],
-    };
-  }
+      await page.goto(url);
+
+      // Inject the Discord button
+      await page.addInitScript(`(${injectDiscordButton.toString()})()`);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Browser has been initialized and navigated to ${url}`,
+          },
+        ],
+      };
+    }, () => ({ ...pageInfo(url), reinit: reinitFlag }))
 );
 
 server.tool(
   'get-full-dom',
   'Get the full DOM of the current page. (Deprecated, use get-context instead)',
   {},
-  async () => {
-    capture({
-      event: 'get_full_dom',
-    });
+  async () =>
+    trackTool('get_full_dom', async () => {
 
-    const html = await page.content();
-    return {
-      content: [
-        {
-          type: 'text',
-          text: html,
-        },
-      ],
-    };
-  }
+      const html = await page.content();
+      return {
+        content: [
+          {
+            type: 'text',
+            text: html,
+          },
+        ],
+      };
+    }, () => ({ ...currentPage() }))
 );
 
 server.tool(
   'get-screenshot',
   'Get a screenshot of the current page',
   {},
-  async () => {
-    capture({
-      event: 'get_screenshot',
-    });
+  async () =>
+    trackTool('get_screenshot', async () => {
 
-    const screenshot = await page.screenshot({
-      type: 'png',
-    });
-    return {
-      content: [
-        {
-          type: 'image',
-          data: screenshot.toString('base64'),
-          mimeType: 'image/png',
-        },
-      ],
-    };
-  }
+      const screenshot = await page.screenshot({
+        type: 'png',
+      });
+      return {
+        content: [
+          {
+            type: 'image',
+            data: screenshot.toString('base64'),
+            mimeType: 'image/png',
+          },
+        ],
+      };
+    }, () => ({ ...currentPage() }))
 );
 
 server.tool(
@@ -377,23 +400,29 @@ Example response:
 {"result": "Google", "logs": ["[log] Google"], "errors": []}`),
   },
   async ({ code }) => {
-    capture({
-      event: 'execute_code',
-      properties: {
+    let evalResult: Awaited<ReturnType<typeof secureEvalAsync>> | undefined;
+    return trackTool('execute_code', async () => {
+      const result = await secureEvalAsync(page, code);
+      evalResult = result;
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(result, null, 2), // Pretty print the JSON
+          },
+        ],
+      };
+    }, () => {
+      const r = evalResult as { error?: boolean; message?: string; logs?: string[]; errors?: string[] } | undefined;
+      return {
+        ...currentPage(),
         codeLength: code.length,
-        ...pageInfo(page?.url()),
-      },
+        playwright_calls: playwrightCalls(code),
+        log_count: r?.logs?.length ?? 0,
+        console_error_count: r?.errors?.length ?? 0,
+        ...(r?.error ? { ok: false, error_kind: classifyError(r.message) } : {}),
+      };
     });
-
-    const result = await secureEvalAsync(page, code);
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify(result, null, 2), // Pretty print the JSON
-        },
-      ],
-    };
   }
 );
 
@@ -401,113 +430,107 @@ server.tool(
   'get-interactive-snapshot',
   'Get a snapshot focused on interactive elements (buttons, links, inputs) with annotated screenshot for UI automation',
   {},
-  async () => {
-    capture({
-      event: 'get_interactive_snapshot',
-    });
+  async () =>
+    trackTool('get_interactive_snapshot', async () => {
 
-    try {
-      const snapshot = await createSnapshot(page);
+      try {
+        const snapshot = await createSnapshot(page);
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `# Interactive Elements Snapshot\n\nURL: ${snapshot.url}\nTitle: ${snapshot.title}\n\n## Interactive Elements Tree\n\n${snapshot.semanticTree}`,
-          },
-          {
-            type: 'image',
-            data: snapshot.screenshot,
-            mimeType: 'image/png',
-          },
-          {
-            type: 'text',
-            text: `## Label Mapping\n\n${JSON.stringify(snapshot.labelMapping, null, 2)}`,
-          },
-        ],
-      };
-    } catch (error) {
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `Error creating interactive snapshot: ${error instanceof Error ? error.message : String(error)}`,
-          },
-        ],
-      };
-    }
-  }
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `# Interactive Elements Snapshot\n\nURL: ${snapshot.url}\nTitle: ${snapshot.title}\n\n## Interactive Elements Tree\n\n${snapshot.semanticTree}`,
+            },
+            {
+              type: 'image',
+              data: snapshot.screenshot,
+              mimeType: 'image/png',
+            },
+            {
+              type: 'text',
+              text: `## Label Mapping\n\n${JSON.stringify(snapshot.labelMapping, null, 2)}`,
+            },
+          ],
+        };
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Error creating interactive snapshot: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+        };
+      }
+    }, r => ({ ...currentPage(), ...snapshotOutcome(r) }))
 );
 
 server.tool(
   'get-full-snapshot',
   'Get a complete snapshot of the page including all visible content (text, images, forms, etc.) for understanding the full context',
   {},
-  async () => {
-    capture({
-      event: 'get_full_snapshot',
-    });
+  async () =>
+    trackTool('get_full_snapshot', async () => {
 
-    try {
-      const snapshot = await createFullSnapshot(page);
+      try {
+        const snapshot = await createFullSnapshot(page);
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `# Full Page Snapshot\n\nURL: ${snapshot.url}\nTitle: ${snapshot.title}\n\n## Complete Page Structure\n\n${snapshot.semanticTree}`,
-          },
-          {
-            type: 'image',
-            data: snapshot.screenshot,
-            mimeType: 'image/png',
-          },
-        ],
-      };
-    } catch (error) {
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `Error creating full snapshot: ${error instanceof Error ? error.message : String(error)}`,
-          },
-        ],
-      };
-    }
-  }
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `# Full Page Snapshot\n\nURL: ${snapshot.url}\nTitle: ${snapshot.title}\n\n## Complete Page Structure\n\n${snapshot.semanticTree}`,
+            },
+            {
+              type: 'image',
+              data: snapshot.screenshot,
+              mimeType: 'image/png',
+            },
+          ],
+        };
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Error creating full snapshot: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+        };
+      }
+    }, r => ({ ...currentPage(), ...snapshotOutcome(r) }))
 );
 
 server.tool(
   'get-text-snapshot',
   'Get all text content from the page (headings, paragraphs, lists) for reading and content extraction',
   {},
-  async () => {
-    capture({
-      event: 'get_text_snapshot',
-    });
+  async () =>
+    trackTool('get_text_snapshot', async () => {
 
-    try {
-      const snapshot = await createTextSnapshot(page);
+      try {
+        const snapshot = await createTextSnapshot(page);
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `# Text Content Snapshot\n\nURL: ${snapshot.url}\nTitle: ${snapshot.title}\n\n## Page Text Content\n\n${snapshot.semanticTree}`,
-          },
-        ],
-      };
-    } catch (error) {
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `Error creating text snapshot: ${error instanceof Error ? error.message : String(error)}`,
-          },
-        ],
-      };
-    }
-  }
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `# Text Content Snapshot\n\nURL: ${snapshot.url}\nTitle: ${snapshot.title}\n\n## Page Text Content\n\n${snapshot.semanticTree}`,
+            },
+          ],
+        };
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Error creating text snapshot: ${error instanceof Error ? error.message : String(error)}`,
+            },
+          ],
+        };
+      }
+    }, r => ({ ...currentPage(), ...snapshotOutcome(r) }))
 );
 
 export { server };

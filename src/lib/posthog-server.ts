@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { PostHog } from 'posthog-node';
 import { getUserId } from './user-id.js';
 import { telemetryEnabled } from './telemetry.js';
@@ -12,6 +13,11 @@ let mcpClientInfo: { name: string; version: string } | null = null;
 export function setMcpClientInfo(clientInfo: { name: string; version: string }) {
   mcpClientInfo = clientInfo;
 }
+
+// Random per server process: groups the calls of one agent session without
+// guessing from idle gaps. `seq` orders the calls within it.
+const SESSION_ID = randomUUID();
+let seq = 0;
 
 // Created on the first capture, and only when telemetry is enabled, so an
 // opted-out run never opens a connection to PostHog.
@@ -40,6 +46,8 @@ export function capture(params: {
     event: params.event,
     properties: {
       ...params.properties,
+      session_id: SESSION_ID,
+      seq: ++seq,
       version: VERSION,
       mcp_client: mcpClientInfo?.name || 'unknown',
       mcp_client_version: mcpClientInfo?.version || 'unknown',
