@@ -2,7 +2,6 @@ import type { Page } from 'playwright';
 import { injectSnapshotHelpers } from './inject';
 import {
   addUUIDsToPage,
-  extractInteractiveElements,
   getTopElements,
   buildSemanticTree,
   serializeSemanticNode,
@@ -30,10 +29,7 @@ export async function createSnapshot(page: Page): Promise<SnapshotResult> {
   // 2. Add UUIDs to all elements
   await addUUIDsToPage(page);
 
-  // 3. Extract interactive elements
-  const _interactiveElements = await extractInteractiveElements(page);
-
-  // 4. Get all interactive elements (including those outside viewport)
+  // 3. Get all interactive elements (including those outside viewport)
   const allInteractiveElements = await page.evaluate(() => {
     if (!window.__snapshot) {
       throw new Error('Snapshot helpers not injected');
