@@ -11,6 +11,12 @@ describe('secureEvalAsync', () => {
     expect(r).toMatchObject({ result: 2, logs: ['[log] hi'], errors: [] });
   });
 
+  it('stops synchronous code that never returns', async () => {
+    const r = await secureEvalAsync({} as never, 'function run(page) { while (true) {} }', {}, 200);
+    expect(r).toMatchObject({ error: true });
+    expect((r as { message: string }).message).toMatch(/timed out/i);
+  });
+
   it('returns an error result when the code runs past the time limit', async () => {
     vi.useFakeTimers();
     const p = secureEvalAsync({} as never, 'async function run(page) { await new Promise(() => {}); }');

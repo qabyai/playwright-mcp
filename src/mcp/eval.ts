@@ -5,11 +5,11 @@ import vm from 'vm';
 export const secureEvalAsync = async (
   page: Page,
   code: string,
-  context = {}
-) => {
+  context = {},
   // Longer than Playwright's 30 s default action timeout, so its own
   // clearer errors surface first.
-  const timeoutMs = 60000;
+  timeoutMs = 60000
+) => {
   const filename = 'eval.js';
 
   let logs: string[] = [];
@@ -80,7 +80,9 @@ export const secureEvalAsync = async (
     const script = new vm.Script(wrappedCode, { filename });
 
     // Execute and await result
-    const result = script.runInContext(vmContext);
+    // `timeout` stops synchronous code (e.g. an endless loop); the race
+    // below covers code that is waiting on a promise.
+    const result = script.runInContext(vmContext, { timeout: timeoutMs });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<never>((_, reject) => {
       timer = setTimeout(

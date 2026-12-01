@@ -14,7 +14,7 @@ export type ErrorKind =
 
 export function classifyError(nameOrMessage: string | undefined): ErrorKind {
   const s = nameOrMessage ?? '';
-  if (/TimeoutError|Timeout \d+ms exceeded/i.test(s)) return 'timeout';
+  if (/TimeoutError|Timeout \d+ms exceeded|timed out/i.test(s)) return 'timeout';
   if (/net::ERR_|Navigation|page\.goto/i.test(s)) return 'navigation';
   if (/strict mode violation|resolved to \d+ elements|waiting for (locator|selector)|No node found/i.test(s)) {
     return 'selector';
