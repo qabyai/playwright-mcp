@@ -7,8 +7,9 @@ export const secureEvalAsync = async (
   code: string,
   context = {}
 ) => {
-  // Set default options
-  const timeout = 20000;
+  // Longer than Playwright's 30 s default action timeout, so its own
+  // clearer errors surface first.
+  const timeoutMs = 60000;
   const filename = 'eval.js';
 
   let logs: string[] = [];
@@ -80,7 +81,24 @@ export const secureEvalAsync = async (
 
     // Execute and await result
     const result = script.runInContext(vmContext);
-    const awaitedResult = await result;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () =>
+          reject(
+            new Error(
+              `Execution timed out after ${timeoutMs / 1000} s. The code may still be running in the page.`
+            )
+          ),
+        timeoutMs
+      );
+    });
+    let awaitedResult;
+    try {
+      awaitedResult = await Promise.race([result, timedOut]);
+    } finally {
+      clearTimeout(timer);
+    }
 
     return {
       result: awaitedResult,

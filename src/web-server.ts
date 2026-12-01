@@ -60,7 +60,7 @@ const server = http.createServer((req, res) => {
     // If it's a directory, attempt to serve index.html
     if (stats.isDirectory()) {
       filePath = path.join(filePath, 'index.html');
-      fs.stat(filePath, (err, stats) => {
+      fs.stat(filePath, (err, _stats) => {
         if (err) {
           res.writeHead(404, { 'Content-Type': 'text/plain' });
           res.end('404 Not Found');

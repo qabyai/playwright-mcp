@@ -6,7 +6,7 @@ import type { ElementBounds, ElementGroup, BoundingBoxResult } from './types';
 // Filter nested elements and prioritize content elements
 function filterNestedElements(
   bounds: ElementBounds[],
-  viewportHeight: number = 800
+  _viewportHeight: number = 800
 ): ElementBounds[] {
   if (bounds.length <= 1) return bounds;
 
