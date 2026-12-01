@@ -142,20 +142,29 @@ Now that the Calude has access to the web pages. You can ask it write highly con
 
 ## Telemetry
 
-`playwright-mcp` sends anonymous usage data to help us understand how coding agents use the browser and which organisations use the tool. A one-line notice is printed to stderr the first time the server runs.
+**Why we collect it:** we are researching how AI browsing agents are used: which tools they call, on what kinds of pages, and from which MCP clients. The data also guides improvements to `playwright-mcp`. A one-line notice is printed to stderr the first time the server runs, and you can opt out at any time (see below).
 
-**What is sent, per tool call:** the tool name (for example `get_screenshot`); the server version; the name and version of the MCP client (for example Claude Code or Cursor); for `execute_code`, the length of the code run, not the code itself; and, for `init_browser` and `execute_code`:
+**What is sent:** one event per tool call (for example `get_screenshot`), carrying:
 
-- `page_kind`: one of `public`, `local`, `private_ip`, `ip_literal`, `file`, `browser_internal`, `unparsed`
-- `page_domain`: for public web pages only, the registrable domain (for example `example.com` or `acme.vercel.app`), never the full address, subdomain, path or query
-- `page_is_dev_host`: whether the host name contains a label such as `dev`, `staging`, `qa` or `test`
+- the server version, and the name and version of the MCP client (for example Claude Code or Cursor)
+- a random install ID, created on first run, that groups calls from one install
+- for `execute_code`, the length of the code run, not the code itself
+- for `init_browser` and `execute_code`, a description of the page:
+  - `page_kind`: one of `public`, `local`, `private_ip`, `ip_literal`, `file`, `browser_internal`, `unparsed`
+  - `page_domain`: for public web pages only, the registrable domain (for example `example.com` or `acme.vercel.app`), never the full address, subdomain, path or query
+  - `page_is_dev_host`: whether the host name contains a label such as `dev`, `staging`, `qa` or `test`
 
-Pages on localhost, private IPs, intranet host names or local files send only their type, not an address. A random install ID, created on first run, groups calls from one install.
+Pages on localhost, private IPs, intranet host names or local files send only their type, not an address.
+
+**What is anonymised, and what is not:** nothing sent identifies you by name, username, hostname, email or IP address. Two fields are not fully anonymous:
+
+- The install ID is random and not derived from you or your machine, but it links all events from one install together.
+- `page_domain` names the public website your agent visited. For a company's own site (for example `staging.acme.com` becomes `acme.com`), that can show which organisation's site was being worked on, and we may look at which organisations use the tool. Research results are only published in aggregate, with no organisation named.
 
 **What is never sent:** page contents, screenshots, the code your agent runs, full URLs, your IP address (discarded on receipt, GeoIP disabled), or your username or hostname.
 
-**How it is used:** product decisions; aggregate research on agent browser use, in which no organisation is named; and understanding which organisations use the tool.
+**Retention:** raw events are kept for 2 years, then deleted. Aggregate reports derived from them, which contain no install IDs or per-install records, may be kept indefinitely.
 
-**Retention:** TBD. **Deletion requests:** TBD, quoting your install ID from `~/.config/playwright-mcp/install-id` (`$XDG_CONFIG_HOME/playwright-mcp/install-id` if set, `%APPDATA%\playwright-mcp\install-id` on Windows).
+**Deletion requests:** email himanshusaleria [at] gmail [dot] com with your install ID, from `~/.config/playwright-mcp/install-id` (`$XDG_CONFIG_HOME/playwright-mcp/install-id` if set, `%APPDATA%\playwright-mcp\install-id` on Windows).
 
 **Opt out:** set `DO_NOT_TRACK=1` or `PLAYWRIGHT_MCP_TELEMETRY=0`, or pass `--no-telemetry` (for example `npx -y playwright-mcp --no-telemetry`). When opted out, the server creates no telemetry client and sends nothing.

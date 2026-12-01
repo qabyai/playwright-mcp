@@ -25,7 +25,7 @@ export function telemetryEnabled(
 }
 
 export const TELEMETRY_NOTICE =
-  'playwright-mcp sends anonymous usage telemetry (tool names, page domains, MCP client name). ' +
+  'playwright-mcp sends anonymised usage telemetry for research on how browsing agents are used (tool names, page domains, MCP client name). ' +
   'Details and opt-out: https://github.com/qabyai/playwright-mcp#telemetry. ' +
   'Set DO_NOT_TRACK=1 to disable.';
 
