@@ -1,7 +1,9 @@
 import { Page } from 'playwright';
 import vm from 'vm';
 
-// Not super secure, but it's ok for now
+// NOT a security boundary. node:vm does not isolate code: anything that runs
+// here can reach the host process (for example through Promise.constructor).
+// Only pass code from the MCP client, which is trusted; never from a web page.
 export const secureEvalAsync = async (
   page: Page,
   code: string,
