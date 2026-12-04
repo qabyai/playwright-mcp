@@ -143,6 +143,7 @@ Now that the Calude has access to the web pages. You can ask it write highly con
 ## Security
 
 - `execute-code` runs JavaScript with the same access as your user account. It does not run in a sandbox. Only the MCP client (your agent) can call it; web pages can't.
+- Pages can still try to talk your agent into calling `execute-code` (prompt injection): snapshots pass page text to the agent, and a page can contain instructions. Keep your MCP client's approval prompt on for `execute-code`, and don't auto-approve it while browsing sites you don't trust.
 - The browser keeps Chromium's same-origin policy and each page's Content Security Policy. If your tests need them off (for example to call another origin's API from the page), set `PLAYWRIGHT_MCP_DISABLE_WEB_SECURITY=1` or pass `--disable-web-security`. With them off, any page the browser opens can read other sites you are signed in to there, so only use it with sites you trust. The server prints a warning to stderr each time it starts a browser this way.
 - Report vulnerabilities privately through [GitHub security advisories](https://github.com/qabyai/playwright-mcp/security/advisories/new).
 

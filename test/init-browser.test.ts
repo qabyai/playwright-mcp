@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -52,5 +54,13 @@ describe('init-browser', () => {
   it('keeps web security and CSP on by default', () => {
     expect(launchOpts?.args).not.toContain('--disable-web-security');
     expect(contextOpts?.bypassCSP).toBe(false);
+  });
+});
+
+describe('source', () => {
+  it('never exposes Node functions to pages', () => {
+    const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts'));
+    const hits = files.filter(f => /\bexpose(Function|Binding)\s*\(/.test(readFileSync(join('src', f), 'utf8')));
+    expect(hits).toEqual([]);
   });
 });

@@ -24,9 +24,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.1",
-    "@skorotkiewicz/snowflake-id": "^1.0.1",
-    "happy-dom": "^17.4.4",
-    "lodash": "^4.17.21",
     "playwright": "^1.60.0",
     "posthog-node": "^5.11.1",
     "tldts": "^7.6.4",
@@ -35,7 +32,6 @@
   "devDependencies": {
     "@eslint/js": "^9.21.0",
     "@types/jsdom": "^21.1.7",
-    "@types/lodash": "^4.17.16",
     "@types/node": "^24",
     "eslint": "^9.21.0",
     "globals": "^15.15.0",

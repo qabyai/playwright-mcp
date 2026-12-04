@@ -7,6 +7,9 @@ Security fix. Upgrade now: in 0.1.0 and earlier, any web page the browser opened
 ### Security
 - Fixed [GHSA-8776-wvg7-26w9](https://github.com/qabyai/playwright-mcp/security/advisories/GHSA-8776-wvg7-26w9): `init-browser` gave every page and iframe a `window.executeCode` function that ran the page's code in the MCP server process, with your user's permissions. Pages no longer get `executeCode` or `takeScreenshot`. The `execute-code` tool is unchanged. Thanks to dodge1218 for the report.
 - The browser now keeps Chromium's same-origin policy and page CSP. To turn them off as before, set `PLAYWRIGHT_MCP_DISABLE_WEB_SECURITY=1` or pass `--disable-web-security`. A warning is printed to stderr when you do.
+- Removed the web server the MCP server started on port 5174. It listened on every network interface and served nothing (its `ui` folder is not built).
+- Removed unused recording code that exposed functions to pages, and the dependencies only it used (`happy-dom`, which has open security advisories, `lodash`, `@skorotkiewicz/snowflake-id`).
+- The README's new Security section explains what `execute-code` can do and how to turn web security off.
 
 ## 0.1.0 — 2026-12-01
 
