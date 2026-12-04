@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { chromium, BrowserContext, Browser, Page } from 'playwright';
 import { secureEvalAsync } from './eval.js';
+import { browserOptions, WEB_SECURITY_WARNING } from '../lib/browser-options.js';
 import { capture, setMcpClientInfo } from '../lib/posthog-server.js';
 import { pageInfo, type PageInfo } from '../lib/page-info.js';
 import { trackTool, playwrightCalls, classifyError } from '../lib/tool-telemetry.js';
@@ -288,38 +289,23 @@ server.tool(
         await browser.close();
       }
 
+      const { launchArgs, bypassCSP } = browserOptions();
+      if (bypassCSP) console.error(WEB_SECURITY_WARNING);
+
       browser = await chromium.launch({
         headless: false,
-        args: [
-          '--disable-web-security',
-          '--disable-features=VizDisplayCompositor',
-        ],
+        args: launchArgs,
       });
       context = await browser.newContext({
         viewport: null,
         userAgent:
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
-        bypassCSP: true,
+        bypassCSP,
       });
       page = await context.newPage();
 
-      await page.exposeFunction('takeScreenshot', async (selector: string) => {
-        try {
-          const screenshot = await page.locator(selector).screenshot({
-            timeout: 5000,
-          });
-          return screenshot.toString('base64');
-        } catch (error) {
-          console.error('Error taking screenshot', error);
-          return null;
-        }
-      });
-
-      await page.exposeFunction('executeCode', async (code: string) => {
-        const result = await secureEvalAsync(page, code);
-        return result;
-      });
-
+      // Do not expose Node callbacks to the page (page.exposeFunction): every
+      // page and iframe the browser loads could call them.
       await page.goto(url);
 
       return {
